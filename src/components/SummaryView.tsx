@@ -10,6 +10,36 @@ interface SummaryViewProps {
   onNewSession: () => void;
 }
 
+const svgProps = {
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
+function TrophyIcon() {
+  return (
+    <svg {...svgProps} width={28} height={28}>
+      <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4Z" />
+      <path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3" />
+    </svg>
+  );
+}
+
+function RestartIcon() {
+  return (
+    <svg {...svgProps}>
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
+
 export default function SummaryView({
   totalCycles,
   totalFocusedSeconds,
@@ -33,92 +63,75 @@ export default function SummaryView({
   };
 
   return (
-    <div className="flex flex-col gap-6 px-6 py-10 w-full max-w-md mx-auto min-h-dvh justify-center">
-      <div className="text-center">
-        <div className="text-5xl" aria-hidden="true">
-          &#127881;
+    <div className="flex flex-col gap-6 px-5 py-8 w-full max-w-md mx-auto min-h-dvh justify-center">
+      {/* Completed-cycle orbs + focus pill */}
+      <div className="flex flex-col items-center gap-3">
+        <div
+          role="img"
+          aria-label={`${totalCycles} cicli completati`}
+          className="flex items-center gap-2"
+        >
+          {Array.from({ length: totalCycles }, (_, i) => (
+            <span
+              key={i}
+              className="h-2.5 w-2.5 rounded-full bg-lime-400 shadow-[0_0_12px_rgba(163,230,53,0.8)]"
+            />
+          ))}
         </div>
-        <h1 className="mt-3 text-2xl font-bold text-zinc-50">
-          Sessione completata!
-        </h1>
-        <p className="mt-1 text-sm text-zinc-400">
-          Bravo, il tuo cervello ha lavorato sodo
-        </p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-xl border border-zinc-700 bg-zinc-900/60 p-4 text-center">
-          <div className="font-mono text-4xl font-bold tabular-nums text-emerald-400">
-            {totalCycles}
-          </div>
-          <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">
-            Cicli
-          </p>
-        </div>
-        <div className="rounded-xl border border-zinc-700 bg-zinc-900/60 p-4 text-center">
-          <div className="font-mono text-4xl font-bold tabular-nums text-amber-400">
-            {focusedMinutes}
-          </div>
-          <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">
-            Min. focus
-          </p>
+        <div className="aero-bubble flex items-center gap-2 px-4 py-2 text-sm font-bold text-emerald-950">
+          <span aria-hidden="true">⏱</span>
+          <span className="tabular-nums">{focusedMinutes}m</span>
         </div>
       </div>
 
-      {/* Remaining tasks */}
-      {remaining.length === 0 ? (
-        <div className="rounded-xl border border-emerald-700/50 bg-emerald-950/40 p-4 text-center text-sm text-emerald-200">
-          Tutto completato, zero rimasugli!
+      {/* Remaining notes as copyable Markdown checklist */}
+      {remaining.length > 0 ? (
+        <div className="aero-glass flex flex-col gap-3 p-4">
+          <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg bg-white/40 p-3 font-mono text-xs text-emerald-950">
+            {markdown}
+          </pre>
+          <button
+            type="button"
+            onClick={copyMarkdown}
+            aria-label={copied ? "Copiato!" : "Copia lista Markdown"}
+            className="aero-btn flex min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-emerald-400 to-teal-500 text-sm font-bold text-white shadow-[0_4px_18px_rgba(16,185,129,0.5)]"
+          >
+            {copied ? (
+              <svg {...svgProps} className="text-white">
+                <path d="M4 12.5l5 5L20 6.5" />
+              </svg>
+            ) : (
+              <svg {...svgProps} className="text-white">
+                <rect x="9" y="9" width="11" height="11" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+            )}
+          </button>
         </div>
       ) : (
-        <>
-          <div className="rounded-xl border border-zinc-700 bg-zinc-900/60 p-4">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
-              Cose rimaste
-            </h2>
-            <ul className="mt-3 flex flex-col gap-2">
-              {remaining.map((note) => (
-                <li
-                  key={note.id}
-                  className="flex items-start gap-2 text-sm text-zinc-200"
-                >
-                  <span aria-hidden="true" className="shrink-0 text-zinc-600">
-                    {"\u2610"}
-                  </span>
-                  {note.text}
-                </li>
-              ))}
-            </ul>
+        /* All done: radiant star/trophy inside a bubble */
+        <div className="flex justify-center">
+          <div
+            className="aero-bubble flex h-28 w-28 items-center justify-center text-amber-500 drop-shadow-[0_0_18px_rgba(251,191,36,0.9)]"
+            aria-label="Tutto completato, zero rimasugli"
+            role="img"
+          >
+            <TrophyIcon />
           </div>
-
-          {/* Copyable Markdown checklist */}
-          <div className="rounded-xl border border-zinc-700 bg-zinc-900/60 p-4">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
-              Cose rimaste (Markdown)
-            </h2>
-            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg bg-zinc-950/60 p-3 font-mono text-xs text-zinc-300">
-              {markdown}
-            </pre>
-            <button
-              type="button"
-              onClick={copyMarkdown}
-              className="mt-3 min-h-12 w-full rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20"
-            >
-              {copied ? "Copiato!" : "Copia Markdown"}
-            </button>
-          </div>
-        </>
+        </div>
       )}
 
-      {/* New session */}
-      <button
-        type="button"
-        onClick={onNewSession}
-        className="min-h-14 w-full rounded-xl bg-emerald-400 text-base font-bold text-emerald-950 transition-colors hover:bg-emerald-300"
-      >
-        Nuova Sessione
-      </button>
+      {/* Icon-only restart */}
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={onNewSession}
+          aria-label="Nuova Sessione"
+          className="aero-btn flex h-14 w-14 items-center justify-center rounded-full text-emerald-900"
+        >
+          <RestartIcon />
+        </button>
+      </div>
     </div>
   );
 }

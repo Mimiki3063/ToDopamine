@@ -11,7 +11,7 @@ interface ReEntryViewProps {
   onDeleteNote: (id: string) => void;
   onMoveNote: (id: string, direction: "up" | "down") => void;
   onAddNote: (text: string) => void;
-  onRestart: () => void;
+  onSkipPhase: () => void;
 }
 
 function formatTime(totalSeconds: number): string {
@@ -20,6 +20,19 @@ function formatTime(totalSeconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+/* Shared crisp white SVG props for the icon-only controls. */
+const svgProps = {
+  width: 18,
+  height: 18,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
+
 export default function ReEntryView({
   remainingSeconds,
   notes,
@@ -27,117 +40,97 @@ export default function ReEntryView({
   onDeleteNote,
   onMoveNote,
   onAddNote,
-  onRestart,
+  onSkipPhase,
 }: ReEntryViewProps) {
   const [draft, setDraft] = useState("");
 
-  const handleAdd = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    onAddNote(trimmed);
+  const submit = () => {
+    if (!draft.trim()) return;
+    onAddNote(draft.trim());
     setDraft("");
   };
 
   return (
-    <div className="flex flex-col gap-5 px-6 py-10 w-full max-w-md mx-auto min-h-dvh justify-center">
+    <div className="flex flex-col gap-5 px-6 py-8 w-full max-w-md mx-auto min-h-dvh justify-center">
       {/* Countdown */}
       <div className="text-center">
-        <div className="font-mono text-7xl font-bold tabular-nums tracking-tight text-emerald-300">
+        <div className="font-mono text-5xl font-bold text-white drop-shadow-[0_0_18px_rgba(34,211,238,0.6)]">
           {formatTime(remainingSeconds)}
         </div>
-        <p className="mt-3 text-sm text-zinc-300">
-          Bentornato! Rileggi i tuoi appunti e rimetti in ordine le priorit&agrave;
-          prima di ripartire.
-        </p>
       </div>
 
-      {/* Interactive notes list */}
-      {notes.length > 0 && (
-        <ul className="rounded-lg border border-emerald-400/30 bg-zinc-900/60 divide-y divide-zinc-800 overflow-hidden">
-          {notes.map((note) => (
-            <li
-              key={note.id}
-              className="flex items-center gap-2 px-3 py-2 text-sm"
+      {/* Scrollable note stack: reorder, toggle, delete */}
+      <ul className="flex flex-col gap-2 overflow-y-auto max-h-[42dvh] pr-1">
+        {notes.map((n) => (
+          <li key={n.id} className="aero-glass flex items-center gap-1 px-2 py-1.5">
+            <button
+              aria-label={n.done ? "Segna da fare" : "Segna completata"}
+              onClick={() => onToggleNote(n.id)}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all cursor-pointer ${
+                n.done
+                  ? "bg-emerald-400/25 text-emerald-200 border border-emerald-300/50 shadow-[0_0_12px_rgba(52,211,153,0.45)]"
+                  : "text-white/60 hover:text-white hover:bg-white/10"
+              }`}
             >
-              <button
-                type="button"
-                onClick={() => onToggleNote(note.id)}
-                aria-label={note.done ? "Segna come da fare" : "Segna come fatto"}
-                className={`min-h-12 min-w-12 shrink-0 rounded-md text-base ${
-                  note.done ? "text-emerald-400" : "text-zinc-500"
-                }`}
-              >
-                {note.done ? "\u2611" : "\u2610"}
-              </button>
-              <span
-                className={`flex-1 ${
-                  note.done ? "text-zinc-500 line-through" : "text-zinc-200"
-                }`}
-              >
-                {note.text}
-              </span>
-              <button
-                type="button"
-                onClick={() => onMoveNote(note.id, "up")}
-                aria-label="Sposta su"
-                className="min-h-12 min-w-12 shrink-0 rounded-md text-zinc-400 hover:text-emerald-300"
-              >
-                &#9650;
-              </button>
-              <button
-                type="button"
-                onClick={() => onMoveNote(note.id, "down")}
-                aria-label="Sposta gi&ugrave;"
-                className="min-h-12 min-w-12 shrink-0 rounded-md text-zinc-400 hover:text-emerald-300"
-              >
-                &#9660;
-              </button>
-              <button
-                type="button"
-                onClick={() => onDeleteNote(note.id)}
-                aria-label="Elimina nota"
-                className="min-h-12 min-w-12 shrink-0 rounded-md text-zinc-500 hover:text-red-400"
-              >
-                &#10005;
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+              <svg {...svgProps}>
+                <path d="M4 12l5 5L20 6" />
+              </svg>
+            </button>
+            <span className={`flex-1 min-w-0 truncate text-sm ${n.done ? "text-emerald-200/70 line-through" : "text-white"}`}>
+              {n.text}
+            </span>
+            <button
+              aria-label="Sposta su"
+              onClick={() => onMoveNote(n.id, "up")}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+            >
+              <svg {...svgProps}>
+                <path d="M12 19V5m0 0l-6 6m6-6l6 6" />
+              </svg>
+            </button>
+            <button
+              aria-label="Sposta giu"
+              onClick={() => onMoveNote(n.id, "down")}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+            >
+              <svg {...svgProps}>
+                <path d="M12 5v14m0 0l-6-6m6 6l6-6" />
+              </svg>
+            </button>
+            <button
+              aria-label="Elimina nota"
+              onClick={() => onDeleteNote(n.id)}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/50 hover:text-red-200 hover:bg-red-400/20 transition-all cursor-pointer"
+            >
+              <svg {...svgProps}>
+                <path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m5 5v6m4-6v6" />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
 
-      {/* Quick add */}
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleAdd();
-        }}
-      >
+      {/* Quick add: Enter submits */}
+      <div className="flex items-center gap-2">
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              handleAdd();
-            }
-          }}
-          placeholder="Aggiungi un promemoria..."
-          className="min-h-12 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+          onKeyDown={(e) => e.key === "Enter" && submit()}
+          placeholder="Aggiungi nota..."
+          className="flex-1 min-w-0 rounded-full bg-white/15 border border-white/30 px-4 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none focus:border-white/60 backdrop-blur-sm transition-all"
         />
-        <button
-          type="submit"
-          className="min-h-12 min-w-12 rounded-xl bg-emerald-500 text-lg font-bold text-emerald-950 hover:bg-emerald-400"
-        >
-          +
+        <button aria-label="Aggiungi nota" onClick={submit} className="aero-btn">
+          <svg {...svgProps}>
+            <path d="M12 5v14m-7-7h14" />
+          </svg>
         </button>
-      </form>
+      </div>
 
-      {/* Giant restart button */}
+      {/* Giant glossy continue button — the emotional landing */}
       <button
-        type="button"
-        onClick={onRestart}
-        className="min-h-16 w-full rounded-2xl bg-emerald-400 text-xl font-extrabold text-emerald-950 transition-colors hover:bg-emerald-300"
+        onClick={onSkipPhase}
+        aria-label="Pronto, riparti!"
+        className="w-full min-h-14 rounded-full bg-gradient-to-b from-emerald-300/80 via-emerald-400/70 to-emerald-500/60 border border-white/60 backdrop-blur-md shadow-[0_8px_32px_rgba(16,185,129,0.4),inset_0_1px_0_rgba(255,255,255,0.7)] text-white font-bold text-lg tracking-wide transition-all hover:from-emerald-200/80 hover:via-emerald-300/70 hover:to-emerald-400/60 hover:shadow-[0_8px_40px_rgba(16,185,129,0.6),inset_0_1px_0_rgba(255,255,255,0.8)] active:scale-[0.97] cursor-pointer"
       >
         Pronto, riparti!
       </button>

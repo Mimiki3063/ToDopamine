@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+
+import BubbleArena from "@/components/BubbleArena";
 import type { SaveNote } from "@/types/pomodoro";
 
 interface WorkViewProps {
@@ -17,10 +19,22 @@ interface WorkViewProps {
 }
 
 function formatTime(totalSeconds: number): string {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
+  const m = Math.floor(totalSeconds / 60), s = totalSeconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+
+/* Inline crisp white SVGs for the icon-only dock controls. */
+const svgProps = {
+  width: 20,
+  height: 20,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+};
 
 export default function WorkView({
   remainingSeconds,
@@ -44,96 +58,91 @@ export default function WorkView({
   };
 
   return (
-    <div className="flex flex-col gap-6 px-6 py-10 w-full max-w-md mx-auto">
-      {/* Cycle badge */}
-      <div className="text-center">
-        <span className="inline-block rounded-full border border-emerald-400/40 bg-emerald-400/10 px-4 py-1 text-sm font-semibold text-emerald-300">
-          Ciclo {currentCycle} / {totalCycles}
-        </span>
-      </div>
-
-      {/* Countdown */}
-      <div className="text-center">
-        <div className="font-mono text-7xl font-bold tabular-nums tracking-tight text-zinc-50">
+    <div className="flex h-dvh flex-col px-4 pb-4 pt-6 w-full max-w-2xl mx-auto">
+      {/* HUD: cycle orbs + breathing LCD timer, zero text */}
+      <div className="flex flex-col items-center gap-3">
+        <div
+          className="flex items-center gap-2"
+          role="img"
+          aria-label={`Ciclo ${currentCycle} di ${totalCycles}`}
+        >
+          {Array.from({ length: totalCycles }, (_, i) => {
+            const n = i + 1;
+            const tone =
+              n < currentCycle
+                ? "bg-lime-400 shadow-[0_0_12px_rgba(163,230,53,0.8)]"
+                : n === currentCycle
+                  ? "bg-cyan-400 shadow-[0_0_14px_rgba(34,211,238,0.9)]"
+                  : "bg-white/15 backdrop-blur-sm border border-white/25";
+            return <span key={n} className={`h-2.5 w-2.5 rounded-full ${tone}`} />;
+          })}
+        </div>
+        <div className={`aero-lcd ${isPaused ? "aero-breathe" : ""}`}>
           {formatTime(remainingSeconds)}
         </div>
-        <p className="mt-2 text-sm font-medium uppercase tracking-widest text-emerald-400">
-          {isPaused ? "In pausa" : "Lavoro"}
-        </p>
       </div>
 
-      {/* Quick note capture */}
-      <div className="flex gap-2">
+      {/* Diegetic task arena */}
+      <BubbleArena notes={notes} onToggleNote={onToggleNote} />
+
+      {/* Aqua dock: glossy input + icon-only controls */}
+      <div className="aero-glass mx-auto flex w-full max-w-xl items-center gap-2 rounded-full p-2">
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
           }}
-          placeholder="Nota veloce…"
-          aria-label="Aggiungi nota"
-          className="min-h-12 flex-1 rounded-xl border border-zinc-700 bg-zinc-900/60 px-4 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none"
+          placeholder="+"
+          aria-label="Aggiungi task"
+          className="min-h-10 min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm text-white placeholder:text-white/50 focus:outline-none"
         />
         <button
           type="button"
           onClick={submit}
           disabled={!draft.trim()}
-          className="min-h-12 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-40"
+          aria-label="Aggiungi una bolla"
+          className="aero-btn flex min-h-12 min-w-12 items-center justify-center disabled:opacity-40"
         >
-          +
+          <svg {...svgProps}>
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </button>
-      </div>
-
-      {/* Notes list (toggleable) */}
-      {notes.length > 0 && (
-        <ul className="rounded-lg border border-zinc-700 bg-zinc-900/60 divide-y divide-zinc-800 overflow-hidden">
-          {notes.map((note) => (
-            <li key={note.id}>
-              <button
-                type="button"
-                onClick={() => onToggleNote(note.id)}
-                aria-pressed={note.done}
-                className={`flex min-h-12 w-full items-center gap-2 px-4 py-2 text-left text-sm ${
-                  note.done ? "text-zinc-500 line-through" : "text-zinc-200"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`shrink-0 text-base ${
-                    note.done ? "text-emerald-500" : "text-zinc-600"
-                  }`}
-                >
-                  {note.done ? "✓" : "○"}
-                </span>
-                {note.text}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Actions */}
-      <div className="flex flex-col gap-3">
         <button
           type="button"
           onClick={onTogglePause}
-          className="min-h-14 w-full rounded-xl bg-zinc-800 text-base font-semibold text-zinc-100 transition-colors hover:bg-zinc-700"
+          aria-label={isPaused ? "Riprendi" : "Pausa"}
+          className="aero-btn flex min-h-12 min-w-12 items-center justify-center"
         >
-          {isPaused ? "Riprendi" : "Pausa"}
+          {isPaused ? (
+            <svg {...svgProps}>
+              <path d="M7 4l12 8-12 8V4z" fill="currentColor" />
+            </svg>
+          ) : (
+            <svg {...svgProps}>
+              <path d="M8 5v14M16 5v14" />
+            </svg>
+          )}
         </button>
         <button
           type="button"
           onClick={onSkipPhase}
-          className="min-h-12 w-full rounded-xl border border-zinc-700 bg-transparent text-sm font-semibold text-zinc-300 transition-colors hover:bg-zinc-900"
+          aria-label="Salta fase"
+          className="aero-btn flex min-h-12 min-w-12 items-center justify-center"
         >
-          Salta fase
+          <svg {...svgProps}>
+            <path d="M6 5l8 7-8 7V5zM17 5v14" />
+          </svg>
         </button>
         <button
           type="button"
           onClick={onResetSession}
-          className="min-h-12 w-full rounded-xl border border-red-500/40 bg-transparent text-sm font-semibold text-red-400 transition-colors hover:bg-red-500/10"
+          aria-label="Ripristina sessione"
+          className="aero-btn flex min-h-12 min-w-12 items-center justify-center"
         >
-          Reset
+          <svg {...svgProps}>
+            <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" />
+          </svg>
         </button>
       </div>
     </div>
